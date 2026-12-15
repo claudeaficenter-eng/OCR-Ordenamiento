@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditoría Órdenes · AFICENTER</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+
+<!-- ══ BARRA SUPERIOR ══════════════════════════════════════════════════════ -->
+<nav class="topbar">
+  <div class="topbar-inner">
+    <span class="topbar-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Auditoría GCI
+    </span>
+    <span class="topbar-sub">Electromiografía · Neuroconducción · COMFENALCO VALLE EPS</span>
+  </div>
+</nav>
+
+<!-- ══ CONTENIDO PRINCIPAL ═════════════════════════════════════════════════ -->
+<div class="page">
+
+  <!-- ── PASO 1: Subir PDF ──────────────────────────────────────────────── -->
+  <div class="card" id="card-upload">
+    <div class="card-icon-wrap blue">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <div class="card-body">
+      <h2>Cargar orden médica</h2>
+      <p class="card-desc">Arrastra el PDF escaneado o haz clic para seleccionarlo. Se extraerán los procedimientos, cantidades y datos del paciente.</p>
+      <label class="drop-zone" id="drop-zone">
+        <input type="file" id="pdf-input" accept=".pdf" hidden>
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        <span id="file-name">Arrastra el PDF aquí o <u>selecciona un archivo</u></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- ── PASO 2: Datos extraídos + Consultar ───────────────────────────── -->
+  <div class="card" id="card-gci" style="display:none">
+    <div class="card-icon-wrap green">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <div class="card-body">
+      <h2>Datos del paciente y consulta GCI</h2>
+      <p class="card-desc">El OCR identificó los datos abajo. Corrígelos si es necesario antes de consultar.</p>
+      <div class="field-row">
+        <label>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Documento del paciente
+        </label>
+        <input type="text" id="doc-input" placeholder="Número de identificación" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <label>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Fecha de la orden
+        </label>
+        <input type="date" id="date-input">
+      </div>
+      <button class="btn-primary" id="btn-consultar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Consultar GCI
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Spinner / Error ───────────────────────────────────────────────── -->
+  <div id="spinner" class="spinner" style="display:none">
+    <div class="spin-ring"></div>
+    <span id="spinner-msg">Procesando…</span>
+  </div>
+  <div id="error-box" class="error-box" style="display:none">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="error-msg"></span>
+  </div>
+
+  <!-- ── PASO 3: Resultado ──────────────────────────────────────────────── -->
+  <div class="card" id="card-result" style="display:none">
+    <div class="card-icon-wrap purple">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </div>
+    <div class="card-body">
+      <div class="result-header">
+        <h2>Contraste orden PDF vs GCI</h2>
+        <button class="btn-ghost" id="btn-ver-pdf" title="Ver orden escaneada">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Ver PDF
+        </button>
+      </div>
+
+      <div class="proc-cards" id="proc-cards"></div>
+
+      <!-- Detalle sesiones GCI -->
+      <div id="gci-detail"></div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ══ SIDEBAR PDF ═════════════════════════════════════════════════════════ -->
+<div class="pdf-overlay" id="pdf-overlay" style="display:none" onclick="closePdf()"></div>
+<aside class="pdf-sidebar" id="pdf-sidebar">
+  <div class="pdf-sidebar-header">
+    <span>Orden escaneada</span>
+    <button class="btn-icon" onclick="closePdf()" title="Cerrar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="pdf-sidebar-body" id="pdf-viewer"></div>
+</aside>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
