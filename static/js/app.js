@@ -54,7 +54,9 @@ async function handleFile(file) {
 
   dropZone.classList.add("has-file");
   fileName.textContent = "✓  " + file.name;
-  hideError(); showSpinner("Ejecutando OCR…"); hideResult();
+  hideError(); showSpinner("Leyendo PDF…"); hideResult();
+  // Que no queden datos de la orden anterior
+  ocrData = null; docInput.value = ""; dateInput.value = "";
 
   const form = new FormData();
   form.append("pdf", file);
@@ -64,8 +66,14 @@ async function handleFile(file) {
     if (!res.ok) { showError(json.error || "Error en OCR"); return; }
     ocrData = json;
     buildPdfViewer(json.pages, json.rows);
-    if (json.document)   docInput.value  = json.document;
-    if (json.order_date) dateInput.value = json.order_date;
+    docInput.value  = json.document;
+    dateInput.value = json.order_date;
+    const avisos = [];
+    if (!json.document) avisos.push("No se encontró el documento en el PDF: escríbelo.");
+    else if (json.document_in_gci === false)
+      avisos.push(`El documento ${json.document} no existe en GCI: el escáner pudo leer mal un dígito. Compáralo con el PDF y corrígelo.`);
+    if (!json.order_date) avisos.push("No se encontró la fecha de la orden: escríbela.");
+    if (avisos.length) showError(avisos.join(" "));
     cardGci.style.display = "";
     cardGci.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
@@ -130,7 +138,7 @@ function renderResult(ocr, sessions, selIdx = 0) {
 
     // Veredicto
     let badge;
-    if (ocrRow?.check === "difiere") badge = mkBadge("warn", "Lecturas OCR distintas: revisa el PDF");
+    if (ocrRow?.check === "difiere") badge = mkBadge("warn", "Número y letras no coinciden: revisa el PDF");
     else if (!session)  badge = mkBadge("warn", "Sin sesión en GCI");
     else if (pdfQty === null) badge = mkBadge("info", "OCR sin cantidad");
     else if (gciQty === null) badge = mkBadge("warn", "Sin cantidad en GCI");
@@ -145,8 +153,8 @@ function renderResult(ocr, sessions, selIdx = 0) {
 
     const unitStr = pdfUnit ? `<div class="proc-num-sub">${pdfUnit}</div>` : "";
     const lecturas = ocrRow
-      ? `<div class="proc-num-sub" title="Dígito (Tesseract) y cantidad en letras (RapidOCR)">`
-        + `${ocrRow.check === "coincide" ? "✓ " : ""}dígito ${ocrRow.qty_tesseract ?? "—"} · letras ${ocrRow.qty_rapidocr ?? "—"}</div>`
+      ? `<div class="proc-num-sub" title="Cantidad en número y en letras según el texto del escáner">`
+        + `${ocrRow.check === "coincide" ? "✓ " : ""}número ${ocrRow.qty_digit ?? "—"} · letras ${ocrRow.qty_word ?? "—"}</div>`
       : "";
 
     procCards.insertAdjacentHTML("beforeend", `

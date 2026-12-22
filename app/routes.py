@@ -7,8 +7,8 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, render_template, request
 
-from .services.gci import query_order, CUPS_MAP
-from .services.ocr import scan_pdf
+from .services.gci import query_order, existing_patient, CUPS_MAP
+from .services.ocr import scan_pdf, scan_prescribers
 
 bp = Blueprint("main", __name__)
 
@@ -38,6 +38,18 @@ def ocr():
 
         result = scan_pdf(str(tmp_path))
 
+        # Confirmar el documento en GCI: resuelve letras ambiguas y detecta
+        # dígitos mal leídos. None = GCI no respondió, no se pudo confirmar.
+        document = result.document
+        document_in_gci = None
+        if result.document_candidates:
+            try:
+                found = existing_patient(result.document_candidates)
+                document_in_gci = found is not None
+                document = found or document
+            except Exception:
+                pass
+
         rows_out = []
         for row in result.rows:
             rows_out.append({
@@ -50,13 +62,14 @@ def ocr():
                 "page":         row.page,
                 "quantity_box": row.quantity_box,
                 "row_box":      row.row_box,
-                "qty_tesseract": row.qty_tesseract,
-                "qty_rapidocr":  row.qty_rapidocr,
+                "qty_digit":    row.qty_digit,
+                "qty_word":     row.qty_word,
                 "check":         row.check,
             })
 
         return jsonify({
-            "document":   result.document,
+            "document":   document,
+            "document_in_gci": document_in_gci,
             "order_date": result.order_date,
             "rows":       rows_out,
             "pages":      result.pages,
@@ -67,6 +80,27 @@ def ocr():
         return jsonify({"error": str(e)}), 422
     except Exception as e:
         return jsonify({"error": f"Error OCR: {e}"}), 500
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+@bp.post("/medicos")
+def medicos():
+    pdf = request.files.get("pdf")
+    if not pdf or not pdf.filename.lower().endswith(".pdf"):
+        return jsonify({"error": "Selecciona un PDF."}), 400
+
+    tmp_path = UPLOAD_DIR / f"{uuid.uuid4()}.pdf"
+    try:
+        pdf.save(tmp_path)
+        if tmp_path.stat().st_size > 40 * 1024 * 1024:
+            return jsonify({"error": "El PDF supera 40 MB."}), 400
+        try:
+            return jsonify({"orders": scan_prescribers(str(tmp_path))})
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 422
+        except Exception:
+            return jsonify({"error": "No se pudo leer el PDF con OCR."}), 422
     finally:
         tmp_path.unlink(missing_ok=True)
 

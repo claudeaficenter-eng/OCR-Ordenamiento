@@ -98,6 +98,25 @@
     </div>
   </div>
 
+  <section class="card" id="card-physicians">
+    <div class="card-body">
+      <h2>Órdenes por médico</h2>
+      <p class="card-desc">Carga uno o varios PDF para contar las órdenes identificadas por el OCR.</p>
+      <form id="physician-form">
+        <div class="field-row">
+          <label for="physician-pdfs">PDF de órdenes</label>
+          <input id="physician-pdfs" type="file" accept=".pdf,application/pdf" multiple required>
+        </div>
+        <button class="btn-primary" type="submit">Contar órdenes</button>
+      </form>
+      <p id="physician-status" role="status" aria-live="polite"></p>
+      <ul id="physician-errors" hidden></ul>
+      <table id="physician-ranking" class="physician-ranking" hidden>
+        <thead><tr><th scope="col">Médico</th><th scope="col">Órdenes</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
 </div><!-- /page -->
 
 <!-- ══ SIDEBAR PDF ═════════════════════════════════════════════════════════ -->
@@ -113,5 +132,6 @@
 </aside>
 
 <script src="/static/js/app.js"></script>
+<script src="/static/js/physicians.js?v=2"></script>
 </body>
 </html>

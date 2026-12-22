@@ -1,7 +1,7 @@
 """
 Conexión de solo lectura a GCI (Firebird, dialecto 1).
 
-Lógica confirmada con datos reales (SESION=466769, paciente 38889517):
+Lógica confirmada con datos reales (SESION=466769):
 - La cantidad autorizada vive en HISSESIONESCUPS.HISCANTIDAD.
 - En GCI el CUPS de Neuroconducción es siempre 891509 (no 930893).
 - 930893 puede aparecer en la orden impresa; se mapea a 891509 para la búsqueda.
@@ -61,6 +61,22 @@ def _connect() -> fdb.Connection:
     return fdb.connect(dsn=f"{host}/{port}:{database}",
                        user=user, password=password,
                        charset=charset, sql_dialect=1)
+
+
+def existing_patient(candidates: list[str]) -> str | None:
+    """Primer documento de la lista que existe como paciente en GCI."""
+    if not candidates:
+        return None
+    conn = _connect()
+    try:
+        cur = conn.cursor()
+        for doc in candidates:
+            cur.execute("SELECT FIRST 1 1 FROM GE_TERCEROS WHERE TERNITCC = ?", [doc])
+            if cur.fetchone():
+                return doc
+        return None
+    finally:
+        conn.close()
 
 
 def query_order(document: str, order_date: str | None = None) -> list[dict[str, Any]]:

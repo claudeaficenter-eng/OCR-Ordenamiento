@@ -496,3 +496,6 @@ body {
   .proc-cards { grid-template-columns: 1fr; }
   .pdf-sidebar { width: 100vw; }
 }
+.physician-ranking { width: 100%; border-collapse: collapse; }
+.physician-ranking th, .physician-ranking td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+.physician-ranking th:last-child, .physician-ranking td:last-child { text-align: right; }

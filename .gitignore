@@ -1,0 +1,8 @@
+# Credenciales y datos de pacientes: el repositorio es público
+.env
+*.pdf
+Ordenes/
+uploads/
+
+__pycache__/
+.runtime/browser-check/
